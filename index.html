@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cash Reconciliation Agent — Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --surface-2: #f9f8f5;
+    --border: #e8e5df;
+    --border-strong: #d4cfc6;
+    --text: #1a1814;
+    --text-2: #6b6760;
+    --text-3: #9e9b96;
+    --accent: #2563eb;
+    --accent-light: #eff6ff;
+    --green: #16a34a;
+    --green-light: #f0fdf4;
+    --yellow: #d97706;
+    --yellow-light: #fffbeb;
+    --red: #dc2626;
+    --red-light: #fef2f2;
+    --purple: #7c3aed;
+    --purple-light: #f5f3ff;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.04);
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--text);
+  }
+  .logo-icon {
+    width: 28px; height: 28px;
+    background: var(--accent);
+    border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 14px;
+  }
+  .header-badge {
+    font-size: 11px;
+    background: var(--green-light);
+    color: var(--green);
+    border: 1px solid #bbf7d0;
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-weight: 500;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .header-badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* ── Layout ── */
+  .app { display: flex; height: calc(100vh - 56px); }
+  .sidebar {
+    width: 220px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 20px 12px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    color: var(--text-2);
+    font-size: 13.5px;
+    font-weight: 450;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .nav-item:hover { background: var(--surface-2); color: var(--text); }
+  .nav-item.active { background: var(--accent-light); color: var(--accent); font-weight: 500; }
+  .nav-item .badge {
+    margin-left: auto;
+    background: var(--red);
+    color: white;
+    font-size: 10px;
+    font-weight: 600;
+    border-radius: 10px;
+    padding: 1px 6px;
+    min-width: 18px;
+    text-align: center;
+  }
+  .nav-section {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--text-3);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 16px 12px 4px;
+  }
+
+  .main { flex: 1; overflow-y: auto; padding: 28px 32px; }
+
+  /* ── Pages ── */
+  .page { display: none; }
+  .page.active { display: block; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── Page header ── */
+  .page-header { margin-bottom: 24px; }
+  .page-title { font-size: 20px; font-weight: 600; color: var(--text); }
+  .page-sub { font-size: 13px; color: var(--text-2); margin-top: 3px; }
+
+  /* ── Upload page ── */
+  .file-list {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .file-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 13px 18px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .file-row:last-child { border-bottom: none; }
+  .file-row:hover { background: var(--surface-2); }
+  .file-row-icon {
+    width: 32px; height: 32px;
+    border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+  .file-row-icon.loaded { background: var(--green-light); border-color: #bbf7d0; }
+  .file-row-body { flex: 1; }
+  .file-row-label { font-size: 13px; font-weight: 500; color: var(--text); }
+  .file-row-sub { font-size: 11.5px; color: var(--text-3); margin-top: 1px; }
+  .file-row-status { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .file-row-name { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-3); }
+  .file-row-check { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--border-strong); display:flex;align-items:center;justify-content:center;font-size:9px;color:transparent;flex-shrink:0; }
+  .file-row-check.ok { background: var(--green); border-color: var(--green); color: white; }
+  .file-row-check.pending { background: var(--surface-2); }
+  .upload-hint { font-size: 11.5px; color: var(--text-3); display: flex; align-items: center; gap: 5px; }
+
+  .run-btn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 10px 24px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    display: flex; align-items: center; gap: 8px;
+    transition: all 0.15s;
+  }
+  .run-btn:hover { background: #1d4ed8; transform: translateY(-1px); box-shadow: var(--shadow-md); }
+  .run-btn:disabled { background: var(--text-3); cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* ── Progress stepper ── */
+  .stepper {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-bottom: 24px;
+  }
+  .stepper-title { font-size: 12px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 16px; }
+  .steps { display: flex; align-items: center; gap: 0; }
+  .step {
+    display: flex; align-items: center; gap: 8px;
+    flex: 1;
+    position: relative;
+  }
+  .step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 28px;
+    right: -8px;
+    top: 14px;
+    height: 2px;
+    background: var(--border);
+    z-index: 0;
+  }
+  .step.done:not(:last-child)::after { background: var(--green); }
+  .step.active:not(:last-child)::after { background: linear-gradient(90deg, var(--accent) 30%, var(--border) 70%); }
+  .step-dot {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--border);
+    border: 2px solid var(--border-strong);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-3);
+    z-index: 1;
+    flex-shrink: 0;
+    transition: all 0.3s;
+  }
+  .step.done .step-dot { background: var(--green); border-color: var(--green); color: white; }
+  .step.active .step-dot { background: var(--accent); border-color: var(--accent); color: white; animation: stepPulse 1.5s infinite; }
+  @keyframes stepPulse { 0%,100%{box-shadow:0 0 0 0 rgba(37,99,235,0.4)} 50%{box-shadow:0 0 0 6px rgba(37,99,235,0)} }
+  .step-label { font-size: 11.5px; color: var(--text-3); line-height: 1.3; }
+  .step.done .step-label { color: var(--green); font-weight: 500; }
+  .step.active .step-label { color: var(--accent); font-weight: 500; }
+
+  /* ── Stats row ── */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+  }
+  .stat-label { font-size: 12px; color: var(--text-2); font-weight: 500; margin-bottom: 6px; }
+  .stat-value { font-size: 26px; font-weight: 600; color: var(--text); line-height: 1; }
+  .stat-sub { font-size: 11.5px; color: var(--text-3); margin-top: 4px; }
+  .stat-card.green .stat-value { color: var(--green); }
+  .stat-card.red .stat-value { color: var(--red); }
+  .stat-card.yellow .stat-value { color: var(--yellow); }
+
+  /* ── Table ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .card-title { font-size: 14px; font-weight: 600; }
+  .card-sub { font-size: 12px; color: var(--text-2); }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left;
+    padding: 10px 16px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 11px 16px;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface-2); }
+  .mono { font-family: 'DM Mono', monospace; font-size: 12.5px; }
+
+  /* ── Tags ── */
+  .tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-size: 11.5px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .tag.green { background: var(--green-light); color: var(--green); }
+  .tag.red { background: var(--red-light); color: var(--red); }
+  .tag.yellow { background: var(--yellow-light); color: var(--yellow); }
+  .tag.blue { background: var(--accent-light); color: var(--accent); }
+  .tag.purple { background: var(--purple-light); color: var(--purple); }
+  .tag.gray { background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); }
+
+  /* ── Exceptions page ── */
+  .exception-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 12px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    box-shadow: var(--shadow);
+    transition: all 0.2s;
+  }
+  .exception-card:hover { box-shadow: var(--shadow-md); }
+  .exception-card.resolved { opacity: 0.5; }
+  .exc-icon {
+    width: 36px; height: 36px;
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px;
+    flex-shrink: 0;
+  }
+  .exc-icon.red { background: var(--red-light); }
+  .exc-icon.yellow { background: var(--yellow-light); }
+  .exc-icon.purple { background: var(--purple-light); }
+  .exc-body { flex: 1; }
+  .exc-header { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; }
+  .exc-title { font-size: 14px; font-weight: 600; }
+  .exc-detail { font-size: 13px; color: var(--text-2); margin-bottom: 8px; line-height: 1.5; }
+  .exc-suggestion {
+    background: var(--surface-2);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 6px 6px 0;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    color: var(--text-2);
+    margin-bottom: 10px;
+  }
+  .exc-suggestion strong { color: var(--accent); }
+  .exc-actions { display: flex; gap: 8px; }
+  .btn {
+    padding: 6px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: var(--accent); color: white; border-color: var(--accent); }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-ghost { background: transparent; color: var(--text-2); border-color: var(--border-strong); }
+  .btn-ghost:hover { background: var(--surface-2); color: var(--text); }
+  .btn-danger { background: transparent; color: var(--red); border-color: #fca5a5; }
+  .btn-danger:hover { background: var(--red-light); }
+
+  /* ── Summary page ── */
+  .summary-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+  .summary-box h3 { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+  .summary-para { font-size: 13.5px; color: var(--text-2); line-height: 1.75; }
+  .summary-highlight { color: var(--text); font-weight: 500; }
+  .highlight-yellow { background: #fef9c3; padding: 1px 4px; border-radius: 3px; }
+  .highlight-red { background: #fee2e2; padding: 1px 4px; border-radius: 3px; }
+  .highlight-green { background: #dcfce7; padding: 1px 4px; border-radius: 3px; }
+
+  .task-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .task-item:last-child { border-bottom: none; }
+  .task-check {
+    width: 18px; height: 18px;
+    border-radius: 4px;
+    border: 2px solid var(--border-strong);
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .task-check.checked { background: var(--green); border-color: var(--green); color: white; font-size: 10px; }
+  .task-content { flex: 1; }
+  .task-title { font-size: 13px; font-weight: 500; }
+  .task-meta { font-size: 11.5px; color: var(--text-3); margin-top: 2px; }
+
+  /* ── Audit log ── */
+  .log-entry {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12.5px;
+  }
+  .log-entry:last-child { border-bottom: none; }
+  .log-time { font-family: 'DM Mono', monospace; color: var(--text-3); font-size: 11.5px; flex-shrink: 0; width: 80px; padding-top: 1px; }
+  .log-actor { padding: 1px 7px; border-radius: 10px; font-size: 11px; font-weight: 500; flex-shrink: 0; }
+  .log-actor.agent { background: var(--accent-light); color: var(--accent); }
+  .log-actor.human { background: var(--green-light); color: var(--green); }
+  .log-msg { color: var(--text-2); }
+
+  /* ── Filter bar ── */
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .filter-chip {
+    padding: 5px 13px;
+    border-radius: 20px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    font-size: 12.5px;
+    cursor: pointer;
+    color: var(--text-2);
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 450;
+  }
+  .filter-chip:hover { background: var(--surface-2); }
+  .filter-chip.active { background: var(--accent); color: white; border-color: var(--accent); font-weight: 500; }
+
+  /* ── Progress bar animation ── */
+  .progress-wrap { background: var(--surface-2); border-radius: 4px; height: 6px; overflow: hidden; }
+  .progress-bar { height: 100%; border-radius: 4px; background: var(--accent); transition: width 0.5s ease; }
+
+  /* ── Responsive ── */
+  @media (max-width: 900px) {
+    .upload-grid { grid-template-columns: 1fr; }
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .steps { flex-wrap: wrap; gap: 12px; }
+    .step::after { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="logo">
+    <span style="font-weight:300;letter-spacing:0.01em;color:var(--text);">Turnifai</span><span style="color:var(--border-strong);margin:0 8px;font-weight:300;">|</span><span style="font-weight:400;color:var(--text-2);font-size:13.5px;letter-spacing:0.01em;">Finance Ops Intelligence</span>
+  </div>
+  <div style="display:flex;gap:12px;align-items:center;">
+    <span style="font-size:13px;color:var(--text-2);">Q1 2025 — March Close</span>
+    <div class="header-badge">Agent Online</div>
+  </div>
+</header>
+
+<div class="app">
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="nav-section">Workflow</div>
+    <div class="nav-item active" onclick="showPage('upload')">
+      📂 <span>Upload Files</span>
+    </div>
+    <div class="nav-item" onclick="showPage('matched')">
+      ✅ <span>Matched Records</span>
+    </div>
+    <div class="nav-item" onclick="showPage('exceptions')">
+      ⚠️ <span>Exceptions</span>
+      <span class="badge" id="exc-badge">4</span>
+    </div>
+    <div class="nav-section">Review</div>
+    <div class="nav-item" onclick="showPage('summary')">
+      📋 <span>Summary & Tasks</span>
+    </div>
+    <div class="nav-item" onclick="showPage('audit')">
+      🗂 <span>Audit Log</span>
+    </div>
+  </nav>
+
+  <!-- Main content -->
+  <main class="main">
+
+    <!-- ── UPLOAD PAGE ── -->
+    <div class="page active" id="page-upload">
+      <div class="page-header">
+        <div class="page-title">Source Files</div>
+        <div class="page-sub">Upload the required files below. All three are needed to run reconciliation.</div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start;margin-bottom:20px;">
+        <!-- Left: file list -->
+        <div>
+          <div class="file-list">
+            <div class="file-row" onclick="toggleFile('f1')">
+              <div class="file-row-icon loaded" id="f1-icon">📄</div>
+              <div class="file-row-body">
+                <div class="file-row-label">Bank Statement</div>
+                <div class="file-row-sub">Monthly transaction export — .xlsx or .csv</div>
+              </div>
+              <div class="file-row-status">
+                <span class="file-row-name" id="f1-name">bank_mar2025.xlsx</span>
+                <div class="file-row-check ok" id="f1-check">✓</div>
+              </div>
+            </div>
+            <div class="file-row" onclick="toggleFile('f2')">
+              <div class="file-row-icon loaded" id="f2-icon">📄</div>
+              <div class="file-row-body">
+                <div class="file-row-label">AP / Invoice Export</div>
+                <div class="file-row-sub">Accounts payable records — any ERP export</div>
+              </div>
+              <div class="file-row-status">
+                <span class="file-row-name" id="f2-name">ap_export_mar2025.csv</span>
+                <div class="file-row-check ok" id="f2-check">✓</div>
+              </div>
+            </div>
+            <div class="file-row" onclick="toggleFile('f3')">
+              <div class="file-row-icon loaded" id="f3-icon">📄</div>
+              <div class="file-row-body">
+                <div class="file-row-label">Vendor Master List</div>
+                <div class="file-row-sub">Approved vendor registry — .xlsx or .csv</div>
+              </div>
+              <div class="file-row-status">
+                <span class="file-row-name" id="f3-name">vendor_master.xlsx</span>
+                <div class="file-row-check ok" id="f3-check">✓</div>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span class="upload-hint">↑ Click any row to swap a file</span>
+            <div id="readiness-badge" style="font-size:12px;color:var(--green);font-weight:500;display:flex;align-items:center;gap:5px;">
+              <span style="width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;"></span>
+              3 of 3 files ready
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: run panel -->
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;">
+          <div style="font-size:12px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:14px;">Reconciliation Run</div>
+          <div style="font-size:13px;color:var(--text-2);margin-bottom:16px;line-height:1.6;">
+            Period: <span style="color:var(--text);font-weight:500;">March 2025</span><br>
+            Transactions: <span style="color:var(--text);font-weight:500;">247 bank · 198 AP</span><br>
+            Vendors: <span style="color:var(--text);font-weight:500;">142 on master list</span>
+          </div>
+          <button class="run-btn" style="width:100%;justify-content:center;" id="run-btn" onclick="runAgent()">
+            ▶ Run Reconciliation
+          </button>
+          <div style="margin-top:12px;font-size:11.5px;color:var(--text-3);text-align:center;">Last run: Today, 9:14 AM · 4.2s</div>
+        </div>
+      </div>
+
+      <!-- Progress stepper -->
+      <div class="stepper" id="stepper">
+        <div class="stepper-title">Agent Processing Pipeline</div>
+        <div class="steps">
+          <div class="step done" id="step-1">
+            <div class="step-dot">✓</div>
+            <div class="step-label">Collect<br>Data</div>
+          </div>
+          <div class="step done" id="step-2">
+            <div class="step-dot">✓</div>
+            <div class="step-label">Clean<br>Data</div>
+          </div>
+          <div class="step done" id="step-3">
+            <div class="step-dot">✓</div>
+            <div class="step-label">Match<br>Records</div>
+          </div>
+          <div class="step done" id="step-4">
+            <div class="step-dot">✓</div>
+            <div class="step-label">Categorize<br>Transactions</div>
+          </div>
+          <div class="step done" id="step-5">
+            <div class="step-dot">✓</div>
+            <div class="step-label">Flag<br>Issues</div>
+          </div>
+          <div class="step done" id="step-6">
+            <div class="step-dot">✓</div>
+            <div class="step-label">Generate<br>Summary</div>
+          </div>
+          <div class="step active" id="step-7">
+            <div class="step-dot">7</div>
+            <div class="step-label">Awaiting<br>Review</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-card green">
+          <div class="stat-label">Matched Transactions</div>
+          <div class="stat-value">218</div>
+          <div class="stat-sub">of 247 bank transactions</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-label">Exceptions to Review</div>
+          <div class="stat-value">4</div>
+          <div class="stat-sub">Require human action</div>
+        </div>
+        <div class="stat-card yellow">
+          <div class="stat-label">Total $ in Exceptions</div>
+          <div class="stat-value">$13.8K</div>
+          <div class="stat-sub">Across 4 open items</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Match Rate</div>
+          <div class="stat-value">88%</div>
+          <div class="stat-sub">Auto-matched by agent</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── MATCHED RECORDS PAGE ── -->
+    <div class="page" id="page-matched">
+      <div class="page-header">
+        <div class="page-title">Matched Transactions</div>
+        <div class="page-sub">218 transactions auto-matched by agent • Showing sample</div>
+      </div>
+      <div class="filter-bar">
+        <button class="filter-chip active">All Categories</button>
+        <button class="filter-chip">Vendor Payment</button>
+        <button class="filter-chip">Payroll</button>
+        <button class="filter-chip">Tax</button>
+        <button class="filter-chip">Refund</button>
+        <button class="filter-chip">Transfer</button>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Auto-Matched Records</div>
+            <div class="card-sub">Agent confidence ≥ 95% on all rows below</div>
+          </div>
+          <button class="btn btn-ghost">⬇ Export CSV</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Bank Description</th>
+              <th>Vendor (Normalized)</th>
+              <th>Bank Amount</th>
+              <th>AP Amount</th>
+              <th>Category</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono">Mar 01</td>
+              <td>ACH DEBIT SALESFORCE INC 123456</td>
+              <td>Salesforce, Inc.</td>
+              <td class="mono">$12,500.00</td>
+              <td class="mono">$12,500.00</td>
+              <td><span class="tag blue">Vendor Payment</span></td>
+              <td><span class="tag green">✓ Matched</span></td>
+            </tr>
+            <tr>
+              <td class="mono">Mar 03</td>
+              <td>WIRE OUT AMAZON WEB SVCS</td>
+              <td>Amazon Web Services</td>
+              <td class="mono">$4,210.88</td>
+              <td class="mono">$4,210.88</td>
+              <td><span class="tag blue">Vendor Payment</span></td>
+              <td><span class="tag green">✓ Matched</span></td>
+            </tr>
+            <tr>
+              <td class="mono">Mar 05</td>
+              <td>ADP PAYROLL 03052025</td>
+              <td>ADP (Payroll)</td>
+              <td class="mono">$87,340.00</td>
+              <td class="mono">$87,340.00</td>
+              <td><span class="tag purple">Payroll</span></td>
+              <td><span class="tag green">✓ Matched</span></td>
+            </tr>
+            <tr>
+              <td class="mono">Mar 07</td>
+              <td>IRS USATAXPYMT 0001</td>
+              <td>IRS (Federal Tax)</td>
+              <td class="mono">$23,100.00</td>
+              <td class="mono">$23,100.00</td>
+              <td><span class="tag gray">Tax</span></td>
+              <td><span class="tag green">✓ Matched</span></td>
+            </tr>
+            <tr>
+              <td class="mono">Mar 09</td>
+              <td>ACH CREDIT VENDOR REFUND MSFT</td>
+              <td>Microsoft Corp.</td>
+              <td class="mono">+$1,450.00</td>
+              <td class="mono">+$1,450.00</td>
+              <td><span class="tag yellow">Refund</span></td>
+              <td><span class="tag green">✓ Matched</span></td>
+            </tr>
+            <tr>
+              <td class="mono">Mar 12</td>
+              <td>ACH DEBIT ORACLE LICENSE</td>
+              <td>Oracle America, Inc.</td>
+              <td class="mono">$8,900.00</td>
+              <td class="mono">$8,900.00</td>
+              <td><span class="tag blue">Vendor Payment</span></td>
+              <td><span class="tag green">✓ Matched</span></td>
+            </tr>
+            <tr>
+              <td class="mono">Mar 14</td>
+              <td>WIRE TRANSFER SAVINGS 9902</td>
+              <td>Internal Transfer</td>
+              <td class="mono">$50,000.00</td>
+              <td class="mono">—</td>
+              <td><span class="tag gray">Transfer</span></td>
+              <td><span class="tag green">✓ Matched</span></td>
+            </tr>
+            <tr>
+              <td class="mono">Mar 15</td>
+              <td>ACH DEBIT WORKDAY INC 77291</td>
+              <td>Workday, Inc.</td>
+              <td class="mono">$3,750.00</td>
+              <td class="mono">$3,750.00</td>
+              <td><span class="tag blue">Vendor Payment</span></td>
+              <td><span class="tag green">✓ Matched</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="font-size:12.5px;color:var(--text-3);text-align:center;padding:8px;">
+        Showing 8 of 218 matched records · <a href="#" style="color:var(--accent);">Load more</a>
+      </div>
+    </div>
+
+    <!-- ── EXCEPTIONS PAGE ── -->
+    <div class="page" id="page-exceptions">
+      <div class="page-header">
+        <div class="page-title">Exception Review</div>
+        <div class="page-sub">4 items require human action before reconciliation can close</div>
+      </div>
+
+      <div class="filter-bar">
+        <button class="filter-chip active">All (4)</button>
+        <button class="filter-chip">Amount Mismatch (1)</button>
+        <button class="filter-chip">Missing AP (1)</button>
+        <button class="filter-chip">Duplicate Risk (1)</button>
+        <button class="filter-chip">Unknown Vendor (1)</button>
+      </div>
+
+      <!-- Exception 1 -->
+      <div class="exception-card" id="exc-1">
+        <div class="exc-icon red">💰</div>
+        <div class="exc-body">
+          <div class="exc-header">
+            <span class="exc-title">Amount Mismatch</span>
+            <span class="tag red">High Priority</span>
+            <span class="tag gray mono">Mar 18</span>
+          </div>
+          <div class="exc-detail">
+            Bank paid <strong>ABC Supplies LLC</strong> <span class="mono" style="font-weight:600;">$5,000.00</span>, but AP record (Invoice #INV-2204) shows <span class="mono" style="font-weight:600;">$4,500.00</span>. Difference of <strong>$500.00</strong> unaccounted for.
+          </div>
+          <div class="exc-suggestion">
+            <strong>Agent suggestion:</strong> Check if a partial invoice was missed in NetSuite, or if payment was entered with incorrect amount. AP team should reconcile Invoice #INV-2204.
+          </div>
+          <div class="exc-actions">
+            <button class="btn btn-primary" onclick="resolveExc('exc-1', this)">✓ Mark Resolved</button>
+            <button class="btn btn-ghost" onclick="openTicket(this)">📋 Create Ticket</button>
+            <button class="btn btn-ghost">💬 Add Note</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Exception 2 -->
+      <div class="exception-card" id="exc-2">
+        <div class="exc-icon yellow">🔍</div>
+        <div class="exc-body">
+          <div class="exc-header">
+            <span class="exc-title">Missing AP Record</span>
+            <span class="tag yellow">Medium Priority</span>
+            <span class="tag gray mono">Mar 21</span>
+          </div>
+          <div class="exc-detail">
+            Bank shows <span class="mono" style="font-weight:600;">$2,300.00</span> payment to <strong>XYZ Services Group</strong> (ACH ref: 82041), but no matching AP invoice or purchase order found in NetSuite.
+          </div>
+          <div class="exc-suggestion">
+            <strong>Agent suggestion:</strong> Ask AP team to confirm if invoice/documentation exists for this payment. If unauthorized, flag for finance management review.
+          </div>
+          <div class="exc-actions">
+            <button class="btn btn-primary" onclick="resolveExc('exc-2', this)">✓ Mark Resolved</button>
+            <button class="btn btn-ghost" onclick="openTicket(this)">📋 Create Ticket</button>
+            <button class="btn btn-danger">🚩 Escalate</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Exception 3 -->
+      <div class="exception-card" id="exc-3">
+        <div class="exc-icon red">⚠️</div>
+        <div class="exc-body">
+          <div class="exc-header">
+            <span class="exc-title">Duplicate Payment Risk</span>
+            <span class="tag red">High Priority</span>
+            <span class="tag gray mono">Mar 22 & Mar 25</span>
+          </div>
+          <div class="exc-detail">
+            Two payments to <strong>Vendor A (Apex Consulting)</strong> for <span class="mono" style="font-weight:600;">$1,250.00</span> each within 3 days (Mar 22 ACH #9041, Mar 25 ACH #9187). AP shows only one approved invoice (#INV-2301).
+          </div>
+          <div class="exc-suggestion">
+            <strong>Agent suggestion:</strong> High likelihood of duplicate payment. Review both ACH records against INV-2301. If duplicate confirmed, initiate vendor credit request immediately.
+          </div>
+          <div class="exc-actions">
+            <button class="btn btn-primary" onclick="resolveExc('exc-3', this)">✓ Mark Resolved</button>
+            <button class="btn btn-danger">🚩 Flag as Duplicate</button>
+            <button class="btn btn-ghost">💬 Add Note</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Exception 4 -->
+      <div class="exception-card" id="exc-4">
+        <div class="exc-icon yellow">❓</div>
+        <div class="exc-body">
+          <div class="exc-header">
+            <span class="exc-title">Unknown Vendor</span>
+            <span class="tag yellow">Medium Priority</span>
+            <span class="tag gray mono">Mar 27</span>
+          </div>
+          <div class="exc-detail">
+            Transaction descriptor <strong>"GLTD TECHNO 77821 ONLINE"</strong> for <span class="mono" style="font-weight:600;">$4,800.00</span> does not match any vendor in the master list. No AP record found.
+          </div>
+          <div class="exc-suggestion">
+            <strong>Agent suggestion:</strong> Confirm vendor identity and check if this is a new vendor not yet added to master. If recognized, update vendor master and code appropriately.
+          </div>
+          <div class="exc-actions">
+            <button class="btn btn-primary" onclick="resolveExc('exc-4', this)">✓ Mark Resolved</button>
+            <button class="btn btn-ghost">🔎 Look Up Vendor</button>
+            <button class="btn btn-danger">🚩 Escalate</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="all-resolved" style="display:none;text-align:center;padding:32px;background:var(--green-light);border:1px solid #bbf7d0;border-radius:var(--radius);margin-top:16px;">
+        <div style="font-size:28px;margin-bottom:8px;">🎉</div>
+        <div style="font-size:15px;font-weight:600;color:var(--green);">All exceptions resolved</div>
+        <div style="font-size:13px;color:#15803d;margin-top:4px;">Reconciliation is ready for final sign-off</div>
+        <button class="btn btn-primary" style="margin-top:16px;" onclick="showPage('summary')">View Summary & Sign Off →</button>
+      </div>
+    </div>
+
+    <!-- ── SUMMARY PAGE ── -->
+    <div class="page" id="page-summary">
+      <div class="page-header">
+        <div class="page-title">Reconciliation Summary</div>
+        <div class="page-sub">Agent-generated plain-English summary for finance review</div>
+      </div>
+
+      <div class="summary-box">
+        <h3>📋 March 2025 Cash Reconciliation — Executive Summary</h3>
+        <div class="summary-para">
+          The agent processed <span class="summary-highlight">247 bank transactions</span> totaling 
+          <span class="summary-highlight">$1.24M</span> against <span class="summary-highlight">198 AP records</span> 
+          from NetSuite for the period March 1–31, 2025. 
+          <span class="highlight-green"><strong>218 transactions (88%)</strong> were automatically matched</span> 
+          with high confidence, covering routine vendor payments, payroll, tax remittances, and internal transfers.
+          <br><br>
+          <span class="highlight-yellow"><strong>4 exceptions totaling $13,800</strong></span> require human review: 
+          a <strong>$500 amount mismatch</strong> on an ABC Supplies invoice, a 
+          <strong>$2,300 undocumented payment</strong> to XYZ Services Group, a 
+          <strong>potential $1,250 duplicate</strong> payment to Apex Consulting, and an 
+          <strong>unknown $4,800 vendor transaction</strong>.
+          <br><br>
+          The largest single matched transaction was a <strong>$87,340 payroll run</strong> via ADP on March 5. 
+          All tax payments and internal transfers reconcile cleanly. 
+          <span class="highlight-red"><strong>Recommend resolving exceptions before closing March books.</strong></span>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📊 By Category</div>
+          </div>
+          <table>
+            <thead><tr><th>Category</th><th>Transactions</th><th>Total Value</th></tr></thead>
+            <tbody>
+              <tr><td><span class="tag blue">Vendor Payment</span></td><td>142</td><td class="mono">$418,200</td></tr>
+              <tr><td><span class="tag purple">Payroll</span></td><td>4</td><td class="mono">$349,360</td></tr>
+              <tr><td><span class="tag gray">Tax</span></td><td>8</td><td class="mono">$92,400</td></tr>
+              <tr><td><span class="tag gray">Transfer</span></td><td>12</td><td class="mono">$215,000</td></tr>
+              <tr><td><span class="tag yellow">Refund</span></td><td>6</td><td class="mono">+$8,700</td></tr>
+              <tr><td><span class="tag red">Exception</span></td><td>4</td><td class="mono">$13,800</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">✅ Open Follow-up Tasks</div>
+          </div>
+          <div class="task-item">
+            <div class="task-check" onclick="toggleTask(this)"></div>
+            <div class="task-content">
+              <div class="task-title">Investigate ABC Supplies $500 mismatch</div>
+              <div class="task-meta">Assigned to: AP Team · Due: Apr 3</div>
+            </div>
+          </div>
+          <div class="task-item">
+            <div class="task-check" onclick="toggleTask(this)"></div>
+            <div class="task-content">
+              <div class="task-title">Confirm XYZ Services invoice documentation</div>
+              <div class="task-meta">Assigned to: AP Team · Due: Apr 3</div>
+            </div>
+          </div>
+          <div class="task-item">
+            <div class="task-check" onclick="toggleTask(this)"></div>
+            <div class="task-content">
+              <div class="task-title">Review Apex Consulting duplicate payment</div>
+              <div class="task-meta">Assigned to: Controller · Due: Apr 2</div>
+            </div>
+          </div>
+          <div class="task-item">
+            <div class="task-check checked" onclick="toggleTask(this)">✓</div>
+            <div class="task-content" style="text-decoration:line-through;opacity:0.5;">
+              <div class="task-title">Identify GLTD TECHNO unknown vendor</div>
+              <div class="task-meta">Completed by: Sarah K · Apr 1</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px 24px;display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <div style="font-size:14px;font-weight:600;">Ready to sign off?</div>
+          <div style="font-size:13px;color:var(--text-2);margin-top:3px;">Approving will lock this reconciliation and export the final report.</div>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-ghost">⬇ Export Report</button>
+          <button class="btn btn-primary" onclick="signOff()">🔒 Approve & Sign Off</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── AUDIT LOG PAGE ── -->
+    <div class="page" id="page-audit">
+      <div class="page-header">
+        <div class="page-title">Audit Log</div>
+        <div class="page-sub">Full record of all agent actions and human decisions</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Activity Trail</div>
+          <div class="card-sub">March 2025 Reconciliation Run</div>
+        </div>
+        <div style="padding:16px 20px;" id="audit-log">
+          <div class="log-entry">
+            <div class="log-time">09:14 AM</div>
+            <div class="log-actor agent">Agent</div>
+            <div class="log-msg">Ingested chase_mar2025.xlsx (247 transactions), netsuite_ap_mar2025.csv (198 records), vendor_master_q1.xlsx (142 vendors)</div>
+          </div>
+          <div class="log-entry">
+            <div class="log-time">09:14 AM</div>
+            <div class="log-actor agent">Agent</div>
+            <div class="log-msg">Data cleaning complete — standardized 14 vendor name variants, normalized 3 date formats, corrected 2 amount formatting issues</div>
+          </div>
+          <div class="log-entry">
+            <div class="log-time">09:14 AM</div>
+            <div class="log-actor agent">Agent</div>
+            <div class="log-msg">Matching complete — 218 auto-matched (88%), 25 sent to exception queue for review</div>
+          </div>
+          <div class="log-entry">
+            <div class="log-time">09:14 AM</div>
+            <div class="log-actor agent">Agent</div>
+            <div class="log-msg">Categorized 243 transactions: 142 vendor payments, 4 payroll, 8 tax, 12 transfers, 6 refunds</div>
+          </div>
+          <div class="log-entry">
+            <div class="log-time">09:14 AM</div>
+            <div class="log-actor agent">Agent</div>
+            <div class="log-msg">Flagged 4 high-priority exceptions: 1 amount mismatch, 1 missing AP record, 1 duplicate risk, 1 unknown vendor</div>
+          </div>
+          <div class="log-entry">
+            <div class="log-time">09:15 AM</div>
+            <div class="log-actor agent">Agent</div>
+            <div class="log-msg">Plain-English summary generated. Awaiting human review of 4 exception items.</div>
+          </div>
+          <div class="log-entry">
+            <div class="log-time">10:02 AM</div>
+            <div class="log-actor human">Human</div>
+            <div class="log-msg">Sarah K: Identified GLTD TECHNO as GlobalTech Solutions — new vendor. Added to master list. Exception resolved.</div>
+          </div>
+          <div class="log-entry" id="log-ticket-entry" style="display:none;">
+            <div class="log-time">10:15 AM</div>
+            <div class="log-actor human">Human</div>
+            <div class="log-msg">Finance Controller: Created follow-up ticket #RECON-241 for ABC Supplies mismatch investigation</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  let resolvedCount = 1; // GLTD already resolved in log
+
+  const fileStates = { f1: true, f2: true, f3: true };
+  const fileNames = { f1: 'bank_mar2025.xlsx', f2: 'ap_export_mar2025.csv', f3: 'vendor_master.xlsx' };
+
+  function toggleFile(id) {
+    fileStates[id] = !fileStates[id];
+    const icon = document.getElementById(id + '-icon');
+    const check = document.getElementById(id + '-check');
+    const name = document.getElementById(id + '-name');
+    if (fileStates[id]) {
+      icon.classList.add('loaded');
+      check.classList.add('ok');
+      check.textContent = '✓';
+      name.textContent = fileNames[id];
+    } else {
+      icon.classList.remove('loaded');
+      check.classList.remove('ok');
+      check.textContent = '';
+      name.textContent = 'No file selected';
+    }
+    const allReady = Object.values(fileStates).every(Boolean);
+    const badge = document.getElementById('readiness-badge');
+    const count = Object.values(fileStates).filter(Boolean).length;
+    const btn = document.getElementById('run-btn');
+    badge.innerHTML = allReady
+      ? `<span style="width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;"></span> 3 of 3 files ready`
+      : `<span style="width:7px;height:7px;border-radius:50%;background:var(--yellow);display:inline-block;"></span> <span style="color:var(--yellow)">${count} of 3 files ready</span>`;
+    btn.disabled = !allReady;
+  }
+
+  function showPage(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + id).classList.add('active');
+    event.currentTarget.classList.add('active');
+  }
+
+  function runAgent() {
+    const btn = document.getElementById('run-btn');
+    btn.disabled = true;
+    btn.innerHTML = '⏳ Running...';
+    let steps = ['step-1','step-2','step-3','step-4','step-5','step-6','step-7'];
+    // Reset
+    steps.forEach((s,i) => {
+      const el = document.getElementById(s);
+      el.className = 'step';
+      el.querySelector('.step-dot').textContent = i+1;
+    });
+    let i = 0;
+    function tick() {
+      if (i > 0) {
+        document.getElementById(steps[i-1]).className = 'step done';
+        document.getElementById(steps[i-1]).querySelector('.step-dot').textContent = '✓';
+      }
+      if (i < steps.length) {
+        document.getElementById(steps[i]).className = 'step active';
+        i++;
+        setTimeout(tick, 350);
+      } else {
+        btn.disabled = false;
+        btn.innerHTML = '▶ Run Again';
+      }
+    }
+    tick();
+  }
+
+  function resolveExc(id, btn) {
+    const card = document.getElementById(id);
+    card.classList.add('resolved');
+    btn.textContent = '✓ Resolved';
+    btn.disabled = true;
+    resolvedCount++;
+    const badge = document.getElementById('exc-badge');
+    const remaining = 4 - resolvedCount;
+    badge.textContent = remaining > 0 ? remaining : '';
+    if (remaining <= 0) {
+      document.getElementById('all-resolved').style.display = 'block';
+    }
+    // Add to audit log
+    addAuditEntry('Human', 'Exception ' + id.replace('exc-','#') + ' marked as resolved');
+  }
+
+  function openTicket(btn) {
+    btn.textContent = '✅ Ticket Created';
+    btn.disabled = true;
+    document.getElementById('log-ticket-entry').style.display = 'flex';
+  }
+
+  function toggleTask(el) {
+    el.classList.toggle('checked');
+    el.textContent = el.classList.contains('checked') ? '✓' : '';
+    const content = el.nextElementSibling;
+    if (el.classList.contains('checked')) {
+      content.style.textDecoration = 'line-through';
+      content.style.opacity = '0.5';
+    } else {
+      content.style.textDecoration = '';
+      content.style.opacity = '';
+    }
+  }
+
+  function signOff() {
+    if (confirm('Approve and lock March 2025 reconciliation? This action cannot be undone.')) {
+      event.currentTarget.textContent = '🔒 Signed Off';
+      event.currentTarget.disabled = true;
+      event.currentTarget.style.background = 'var(--green)';
+      addAuditEntry('Human', 'Reconciliation APPROVED and locked by Finance Controller. Report exported.');
+    }
+  }
+
+  function addAuditEntry(actor, msg) {
+    const now = new Date();
+    const time = now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+    const log = document.getElementById('audit-log');
+    const entry = document.createElement('div');
+    entry.className = 'log-entry';
+    entry.style.animation = 'fadeIn 0.3s ease';
+    entry.innerHTML = `
+      <div class="log-time">${time}</div>
+      <div class="log-actor ${actor === 'Agent' ? 'agent' : 'human'}">${actor}</div>
+      <div class="log-msg">${msg}</div>
+    `;
+    log.appendChild(entry);
+  }
+
+  // Filter chips interactive
+  document.querySelectorAll('.filter-chip').forEach(chip => {
+    chip.addEventListener('click', function() {
+      this.closest('.filter-bar').querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+      this.classList.add('active');
+    });
+  });
+</script>
+</body>
+</html>
